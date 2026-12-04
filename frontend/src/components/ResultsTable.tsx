@@ -39,6 +39,7 @@ export function ResultsTable({ run }: Props) {
             <th>Best</th>
             <th>Model</th>
             <th>Output</th>
+            <th>Characters</th>
             <th>Latency</th>
             <th>Tokens (in/out)</th>
             {isTranslation && (
@@ -72,6 +73,7 @@ export function ResultsTable({ run }: Props) {
               <td className="outputcell">
                 {r.error ? <span className="err">ERROR: {r.error}</span> : r.output_text}
               </td>
+              <td>{r.output_text ? r.output_text.length : '-'}</td>
               <td>{r.latency_s != null ? r.latency_s.toFixed(2) + 's' : '-'}</td>
               <td>
                 {r.input_tokens ?? '-'} / {r.output_tokens ?? '-'}
