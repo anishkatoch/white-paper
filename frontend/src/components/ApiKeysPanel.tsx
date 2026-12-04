@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { Creds } from '../api'
+import { CheckCircleIcon, ChevronDownIcon, KeyIcon, SpinnerIcon } from './Icons'
+import { PasswordField } from './PasswordField'
 
 type Props = {
   creds: Creds
@@ -35,11 +37,34 @@ export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) 
 
   return (
     <details className="card" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
-        API keys{' '}
-        {configured.length
-          ? `(${configured.join(', ')} configured — click to change)`
-          : '(none configured yet — click to add)'}
+      <summary
+        style={{
+          cursor: 'pointer',
+          fontWeight: 600,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.55rem',
+          flexWrap: 'wrap',
+        }}
+      >
+        <KeyIcon size={17} />
+        API keys
+        {configured.length ? (
+          <span className="muted" style={{ fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+            <CheckCircleIcon size={14} className="ok" />
+            {configured.join(', ')} configured &mdash; click to change
+          </span>
+        ) : (
+          <span className="muted" style={{ fontWeight: 500 }}>
+            none configured yet &mdash; click to add
+          </span>
+        )}
+        <span
+          className="muted"
+          style={{ marginLeft: 'auto', display: 'inline-flex', transition: 'transform 150ms ease', transform: open ? 'rotate(180deg)' : 'none' }}
+        >
+          <ChevronDownIcon size={16} />
+        </span>
       </summary>
 
       <form onSubmit={submit} style={{ marginTop: '0.75rem' }}>
@@ -60,8 +85,7 @@ export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) 
         {tab === 'openai' && (
           <div className="tabpanel">
             <label htmlFor="openai_api_key">OpenAI API key</label>
-            <input
-              type="password"
+            <PasswordField
               id="openai_api_key"
               value={form.openai_api_key}
               onChange={set('openai_api_key')}
@@ -99,8 +123,7 @@ export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) 
             {claudeAccess === 'apikey' ? (
               <div style={{ marginTop: '0.75rem' }}>
                 <label htmlFor="anthropic_api_key">Anthropic API key</label>
-                <input
-                  type="password"
+                <PasswordField
                   id="anthropic_api_key"
                   value={form.anthropic_api_key}
                   onChange={set('anthropic_api_key')}
@@ -124,8 +147,7 @@ export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) 
                   </div>
                   <div>
                     <label htmlFor="bedrock_secret_key">AWS secret access key</label>
-                    <input
-                      type="password"
+                    <PasswordField
                       id="bedrock_secret_key"
                       value={form.bedrock_secret_key}
                       onChange={set('bedrock_secret_key')}
@@ -145,8 +167,7 @@ export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) 
                   </div>
                   <div>
                     <label htmlFor="bedrock_session_token">Session token (optional)</label>
-                    <input
-                      type="password"
+                    <PasswordField
                       id="bedrock_session_token"
                       value={form.bedrock_session_token}
                       onChange={set('bedrock_session_token')}
@@ -161,8 +182,7 @@ export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) 
         {tab === 'openrouter' && (
           <div className="tabpanel">
             <label htmlFor="openrouter_api_key">OpenRouter API key</label>
-            <input
-              type="password"
+            <PasswordField
               id="openrouter_api_key"
               value={form.openrouter_api_key}
               onChange={set('openrouter_api_key')}
@@ -176,6 +196,7 @@ export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) 
 
         <p className="muted">Keys are kept only in your signed browser session, never written to disk.</p>
         <button type="submit" disabled={saving}>
+          {saving && <SpinnerIcon size={15} />}
           {saving ? 'Saving…' : 'Save & refresh models'}
         </button>
       </form>

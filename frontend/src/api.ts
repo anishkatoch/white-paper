@@ -37,6 +37,8 @@ export type ResultRow = {
   chrf: number | null
   judge: JudgeScores
   is_best: number
+  model_size: string | null
+  cost_usd: number | null
 }
 
 export type Run = {

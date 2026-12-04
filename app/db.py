@@ -34,7 +34,9 @@ CREATE TABLE IF NOT EXISTS results (
     bleu REAL,
     chrf REAL,
     judge_json TEXT,
-    is_best INTEGER NOT NULL DEFAULT 0
+    is_best INTEGER NOT NULL DEFAULT 0,
+    model_size TEXT,
+    cost_usd REAL
 );
 """
 
@@ -43,10 +45,15 @@ async def init_db() -> None:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
     async with aiosqlite.connect(DB_PATH) as db:
         await db.executescript(_SCHEMA)
-        try:
-            await db.execute("ALTER TABLE results ADD COLUMN is_best INTEGER NOT NULL DEFAULT 0")
-        except aiosqlite.OperationalError:
-            pass  # already migrated
+        for migration in (
+            "ALTER TABLE results ADD COLUMN is_best INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE results ADD COLUMN model_size TEXT",
+            "ALTER TABLE results ADD COLUMN cost_usd REAL",
+        ):
+            try:
+                await db.execute(migration)
+            except aiosqlite.OperationalError:
+                pass  # already migrated
         await db.commit()
 
 
@@ -60,11 +67,11 @@ async def create_run(task_type: str, source_text: str, src_lang: str, tgt_lang: 
         return cur.lastrowid
 
 
-async def add_result(run_id: int, provider: str, model: str, output_text: str, latency_s: float, input_tokens, output_tokens, error, bleu, chrf, judge: dict) -> None:
+async def add_result(run_id: int, provider: str, model: str, output_text: str, latency_s: float, input_tokens, output_tokens, error, bleu, chrf, judge: dict, model_size: str | None = None, cost_usd: float | None = None) -> None:
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
-            "INSERT INTO results (run_id, provider, model, output_text, latency_s, input_tokens, output_tokens, error, bleu, chrf, judge_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (run_id, provider, model, output_text, latency_s, input_tokens, output_tokens, error, bleu, chrf, json.dumps(judge)),
+            "INSERT INTO results (run_id, provider, model, output_text, latency_s, input_tokens, output_tokens, error, bleu, chrf, judge_json, model_size, cost_usd) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (run_id, provider, model, output_text, latency_s, input_tokens, output_tokens, error, bleu, chrf, json.dumps(judge), model_size, cost_usd),
         )
         await db.commit()
 
@@ -126,7 +133,7 @@ async def recent_runs(limit: int = 20) -> list[dict]:
             ]
             run_d["avg_judge_overall"] = round(sum(overalls) / len(overalls), 2) if overalls else None
             run_d["preview_model"] = preview_row["model"] if preview_row else None
-            run_d["preview_output"] = (preview_row["output_text"][:200] if preview_row else None)
+            run_d["preview_output"] = preview_row["output_text"] if preview_row else None
             out.append(run_d)
         return out
 

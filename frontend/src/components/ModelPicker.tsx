@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ModelInfo } from '../api'
+import { AlertIcon, ChevronDownIcon, ChevronRightIcon, SearchIcon } from './Icons'
 
 type Props = {
   models: Record<string, ModelInfo[]>
@@ -41,6 +42,7 @@ export function ModelPicker({ models, errors, selected, onChange }: Props) {
 
       {Object.entries(errors).map(([name, msg]) => (
         <p key={name} className="err">
+          <AlertIcon size={15} />
           {name}: could not list models &mdash; {msg}
         </p>
       ))}
@@ -115,15 +117,18 @@ function ProviderPanel({
     <div className="tabpanel model-tabpanel">
       <div className="modelpanel-toolbar">
         <button type="button" className="collapsebtn" onClick={onToggleCollapse}>
-          <span>{collapsed ? '▸' : '▾'}</span> {items.length} models
+          {collapsed ? <ChevronRightIcon size={14} /> : <ChevronDownIcon size={14} />} {items.length} models
         </button>
-        <input
-          type="text"
-          className="modelfilter"
-          placeholder={`Filter ${provider} models…`}
-          value={filterText}
-          onChange={(e) => onFilterChange(e.target.value)}
-        />
+        <div className="search-wrap">
+          <SearchIcon size={15} />
+          <input
+            type="text"
+            className="modelfilter"
+            placeholder={`Filter ${provider} models…`}
+            value={filterText}
+            onChange={(e) => onFilterChange(e.target.value)}
+          />
+        </div>
         <button type="button" className="linklike" onClick={() => onSetAllVisible(provider, true, visible)}>
           select all
         </button>

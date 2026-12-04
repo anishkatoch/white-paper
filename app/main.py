@@ -16,6 +16,7 @@ from . import db
 from .config import configured_providers, get_creds, save_creds
 from .judge import judge_output
 from .metrics import translation_metrics
+from . import pricing
 from .providers import ModelInfo, ProviderError, build_providers
 
 # Loads .env into os.environ as *fallback* defaults -- session values saved from the
@@ -189,9 +190,12 @@ async def api_run(request: Request, body: RunRequest):
                 reference=reference_text,
             )
 
+        model_size, cost_usd = pricing.estimate_cost(model_id, comp.input_tokens, comp.output_tokens)
+
         await db.add_result(
             run_id, provider_name, model_id, comp.text, comp.latency_s,
             comp.input_tokens, comp.output_tokens, comp.error, bleu, chrf, judge_scores,
+            model_size, cost_usd,
         )
 
     await asyncio.gather(*(_run_one(spec) for spec in selected))

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, emptyCreds, type Creds, type ModelInfo, type Run } from '../api'
 import { ApiKeysPanel } from '../components/ApiKeysPanel'
+import { AlertIcon, ChevronDownIcon, PlayIcon, SpinnerIcon } from '../components/Icons'
 import { ModelPicker } from '../components/ModelPicker'
 import { ResultsTable } from '../components/ResultsTable'
 
@@ -82,7 +83,13 @@ export function RunPage() {
 
   return (
     <div>
-      <h1>Run a benchmark</h1>
+      <div className="page-head">
+        <h1>Run a benchmark</h1>
+        <p className="muted">
+          Pick a task, choose which models to test, run them side by side, and optionally have an
+          LLM judge score the outputs.
+        </p>
+      </div>
 
       {credsLoaded && (
         <ApiKeysPanel creds={creds} configured={configured} onSave={saveCreds} defaultOpen={configured.length === 0} />
@@ -90,27 +97,25 @@ export function RunPage() {
 
       <form className="card" onSubmit={submit}>
         <label>Task</label>
-        <div className="checkrow">
-          <input
-            type="radio"
-            id="t_gen"
-            checked={taskType === 'generation'}
-            onChange={() => setTaskType('generation')}
-          />
-          <label htmlFor="t_gen" style={{ display: 'inline', margin: 0 }}>
+        <div className="segmented" role="radiogroup" aria-label="Task type">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={taskType === 'generation'}
+            className={taskType === 'generation' ? 'active' : ''}
+            onClick={() => setTaskType('generation')}
+          >
             Generation
-          </label>
-        </div>
-        <div className="checkrow">
-          <input
-            type="radio"
-            id="t_tr"
-            checked={taskType === 'translation'}
-            onChange={() => setTaskType('translation')}
-          />
-          <label htmlFor="t_tr" style={{ display: 'inline', margin: 0 }}>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={taskType === 'translation'}
+            className={taskType === 'translation' ? 'active' : ''}
+            onClick={() => setTaskType('translation')}
+          >
             Translation
-          </label>
+          </button>
         </div>
 
         <label htmlFor="source_text">Prompt / source text (optional &mdash; leave blank to use a built-in sample)</label>
@@ -156,28 +161,47 @@ export function RunPage() {
         )}
 
         {loadingModels ? (
-          <p className="muted">Loading models&hellip;</p>
+          <p className="muted">
+            <SpinnerIcon size={14} /> Loading models&hellip;
+          </p>
         ) : (
           <ModelPicker models={models} errors={modelErrors} selected={selectedModels} onChange={setSelectedModels} />
         )}
 
         <label htmlFor="judge_select">Judge model (scores every output with an LLM-as-judge rubric)</label>
-        <select id="judge_select" value={judgeSpec} onChange={(e) => setJudgeSpec(e.target.value)}>
-          <option value="">-- choose a judge model --</option>
-          {judgeOptions.map((o) => (
-            <option key={o.spec} value={o.spec}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <div className="select-wrap">
+          <select id="judge_select" value={judgeSpec} onChange={(e) => setJudgeSpec(e.target.value)}>
+            <option value="">-- choose a judge model --</option>
+            {judgeOptions.map((o) => (
+              <option key={o.spec} value={o.spec}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon size={16} />
+        </div>
 
-        {runError && <p className="err">{runError}</p>}
+        {runError && (
+          <p className="err">
+            <AlertIcon size={15} />
+            {runError}
+          </p>
+        )}
         <button type="submit" disabled={running || selectedModels.size === 0}>
+          {running ? <SpinnerIcon size={15} /> : <PlayIcon size={15} />}
           {running ? 'Running…' : 'Run benchmark'}
         </button>
       </form>
 
-      {result && <ResultsTable key={result.id} run={result} />}
+      {result ? (
+        <ResultsTable key={result.id} run={result} />
+      ) : (
+        <div className="card empty-state">
+          <PlayIcon size={32} />
+          <h3>Your results will appear here</h3>
+          <p>Pick at least one model above and run a benchmark to see outputs, latency, and judge scores side by side.</p>
+        </div>
+      )}
     </div>
   )
 }
