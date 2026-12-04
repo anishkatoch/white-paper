@@ -1,0 +1,19 @@
+[project]
+name = "llm-bench"
+version = "0.1.0"
+description = "Benchmark OpenAI, Anthropic/Claude, AWS Bedrock and OpenRouter models on generation and translation quality"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "itsdangerous>=2.2.0",
+    "httpx>=0.27.2",
+    "boto3>=1.35.0",
+    "sacrebleu>=2.4.3",
+    "pydantic>=2.9.0",
+    "aiosqlite>=0.20.0",
+    "python-dotenv>=1.0.0",
+]
+
+[tool.uv]
+package = false

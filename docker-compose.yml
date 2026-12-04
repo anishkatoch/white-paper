@@ -1,0 +1,21 @@
+services:
+  llm-bench:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - SESSION_SECRET=${SESSION_SECRET:-dev-secret-change-me}
+      # Optional server-wide fallback keys (used only if a browser session hasn't
+      # entered its own via /settings). Leave blank to force entering keys in the UI.
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+    volumes:
+      - llm-bench-data:/app/data
+
+volumes:
+  llm-bench-data:

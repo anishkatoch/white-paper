@@ -1,0 +1,184 @@
+import { useState } from 'react'
+import type { Creds } from '../api'
+
+type Props = {
+  creds: Creds
+  configured: string[]
+  onSave: (creds: Creds) => Promise<void>
+  defaultOpen?: boolean
+}
+
+type ProviderTab = 'openai' | 'claude' | 'openrouter'
+
+export function ApiKeysPanel({ creds, configured, onSave, defaultOpen }: Props) {
+  const [open, setOpen] = useState(!!defaultOpen)
+  const [tab, setTab] = useState<ProviderTab>('openai')
+  const [claudeAccess, setClaudeAccess] = useState<'apikey' | 'bedrock'>(
+    creds.bedrock_access_key && !creds.anthropic_api_key ? 'bedrock' : 'apikey',
+  )
+  const [form, setForm] = useState<Creds>(creds)
+  const [saving, setSaving] = useState(false)
+
+  const set = (field: keyof Creds) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [field]: e.target.value }))
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await onSave(form)
+      setOpen(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <details className="card" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+        API keys{' '}
+        {configured.length
+          ? `(${configured.join(', ')} configured — click to change)`
+          : '(none configured yet — click to add)'}
+      </summary>
+
+      <form onSubmit={submit} style={{ marginTop: '0.75rem' }}>
+        <label>Provider</label>
+        <div className="tabs">
+          {(['openai', 'claude', 'openrouter'] as ProviderTab[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={'tabbtn' + (tab === t ? ' active' : '')}
+              onClick={() => setTab(t)}
+            >
+              {t === 'openai' ? 'OpenAI' : t === 'claude' ? 'Claude (Anthropic)' : 'OpenRouter'}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'openai' && (
+          <div className="tabpanel">
+            <label htmlFor="openai_api_key">OpenAI API key</label>
+            <input
+              type="password"
+              id="openai_api_key"
+              value={form.openai_api_key}
+              onChange={set('openai_api_key')}
+              placeholder="sk-..."
+            />
+          </div>
+        )}
+
+        {tab === 'claude' && (
+          <div className="tabpanel">
+            <label>How do you want to reach Claude?</label>
+            <div className="checkrow">
+              <input
+                type="radio"
+                id="claude_apikey_radio"
+                checked={claudeAccess === 'apikey'}
+                onChange={() => setClaudeAccess('apikey')}
+              />
+              <label htmlFor="claude_apikey_radio" style={{ display: 'inline', margin: 0 }}>
+                Anthropic API key
+              </label>
+            </div>
+            <div className="checkrow">
+              <input
+                type="radio"
+                id="claude_bedrock_radio"
+                checked={claudeAccess === 'bedrock'}
+                onChange={() => setClaudeAccess('bedrock')}
+              />
+              <label htmlFor="claude_bedrock_radio" style={{ display: 'inline', margin: 0 }}>
+                AWS Bedrock
+              </label>
+            </div>
+
+            {claudeAccess === 'apikey' ? (
+              <div style={{ marginTop: '0.75rem' }}>
+                <label htmlFor="anthropic_api_key">Anthropic API key</label>
+                <input
+                  type="password"
+                  id="anthropic_api_key"
+                  value={form.anthropic_api_key}
+                  onChange={set('anthropic_api_key')}
+                  placeholder="sk-ant-..."
+                />
+              </div>
+            ) : (
+              <div style={{ marginTop: '0.75rem' }}>
+                <p className="muted">
+                  These AWS credentials also unlock other Bedrock-hosted models (Llama, Nova, Mistral, ...).
+                </p>
+                <div className="grid2">
+                  <div>
+                    <label htmlFor="bedrock_access_key">AWS access key ID</label>
+                    <input
+                      type="text"
+                      id="bedrock_access_key"
+                      value={form.bedrock_access_key}
+                      onChange={set('bedrock_access_key')}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="bedrock_secret_key">AWS secret access key</label>
+                    <input
+                      type="password"
+                      id="bedrock_secret_key"
+                      value={form.bedrock_secret_key}
+                      onChange={set('bedrock_secret_key')}
+                    />
+                  </div>
+                </div>
+                <div className="grid2">
+                  <div>
+                    <label htmlFor="bedrock_region">Region</label>
+                    <input
+                      type="text"
+                      id="bedrock_region"
+                      value={form.bedrock_region}
+                      onChange={set('bedrock_region')}
+                      placeholder="us-east-1"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="bedrock_session_token">Session token (optional)</label>
+                    <input
+                      type="password"
+                      id="bedrock_session_token"
+                      value={form.bedrock_session_token}
+                      onChange={set('bedrock_session_token')}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'openrouter' && (
+          <div className="tabpanel">
+            <label htmlFor="openrouter_api_key">OpenRouter API key</label>
+            <input
+              type="password"
+              id="openrouter_api_key"
+              value={form.openrouter_api_key}
+              onChange={set('openrouter_api_key')}
+              placeholder="sk-or-..."
+            />
+            <p className="muted">
+              One OpenRouter key gives you access to many vendors' models under a single account.
+            </p>
+          </div>
+        )}
+
+        <p className="muted">Keys are kept only in your signed browser session, never written to disk.</p>
+        <button type="submit" disabled={saving}>
+          {saving ? 'Saving…' : 'Save & refresh models'}
+        </button>
+      </form>
+    </details>
+  )
+}
