@@ -86,9 +86,13 @@ async def judge_output(
         model=judge_model,
         system="You are a meticulous, consistent evaluator. Always answer with valid JSON only.",
         user=prompt,
-        max_tokens=400,
+        # Generous enough that a reasoning-style judge model (gpt-5/gpt-6 family) has
+        # room for hidden reasoning tokens before it writes the visible JSON verdict.
+        max_tokens=1500,
         temperature=0.0,
     )
     if result.error:
         return {"error": result.error}
+    if not (result.text or "").strip():
+        return {"error": "judge returned no visible output (likely spent its whole budget on hidden reasoning)"}
     return _parse_json(result.text)

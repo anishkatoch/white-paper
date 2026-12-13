@@ -1,0 +1,30 @@
+{
+  "id": 11,
+  "created_at": "2026-12-06T20:10:43.712552+00:00",
+  "task_type": "generation",
+  "source_text": "Say the single word: OK",
+  "src_lang": "",
+  "tgt_lang": "",
+  "reference_text": "",
+  "judge_provider": "",
+  "judge_model": "",
+  "results": [
+    {
+      "id": 118,
+      "run_id": 11,
+      "provider": "openai",
+      "model": "gpt-5.4-mini",
+      "output_text": "OK",
+      "latency_s": 1.2798148010042496,
+      "input_tokens": 33,
+      "output_tokens": 4,
+      "error": null,
+      "bleu": null,
+      "chrf": null,
+      "is_best": 0,
+      "model_size": "small",
+      "cost_usd": 4.275e-05,
+      "judge": {}
+    }
+  ]
+}

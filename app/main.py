@@ -172,13 +172,23 @@ async def api_run(request: Request, body: RunRequest):
         # spend part of this on hidden reasoning tokens before the visible answer.
         comp = await provider.complete(model=model_id, system=system, user=source_text, max_tokens=2000)
 
+        # A 200 OK with empty text means the model spent its whole token budget on
+        # hidden reasoning (common for gpt-5/o-series) and never got to a visible
+        # answer. Flag it as a failure instead of silently recording a blank "success".
+        error = comp.error
+        if not error and not (comp.text or "").strip():
+            error = (
+                f"Model returned no visible output (used {comp.output_tokens or 0} output "
+                "tokens, likely spent entirely on hidden reasoning before answering)"
+            )
+
         bleu = chrf = None
-        if task_type == "translation" and reference_text and not comp.error:
+        if task_type == "translation" and reference_text and not error:
             m = translation_metrics(comp.text, reference_text)
             bleu, chrf = m["bleu"], m["chrf"]
 
         judge_scores = {}
-        if judge_provider and not comp.error:
+        if judge_provider and not error:
             judge_scores = await judge_output(
                 judge_provider,
                 judge_model,
@@ -194,7 +204,7 @@ async def api_run(request: Request, body: RunRequest):
 
         await db.add_result(
             run_id, provider_name, model_id, comp.text, comp.latency_s,
-            comp.input_tokens, comp.output_tokens, comp.error, bleu, chrf, judge_scores,
+            comp.input_tokens, comp.output_tokens, error, bleu, chrf, judge_scores,
             model_size, cost_usd,
         )
 

@@ -28,6 +28,21 @@ best at each, backed by an LLM-as-judge rubric plus BLEU/chrF automatic metrics 
 - **Mark the best output.** Next to every model's output in the results table is a star button —
   click it to flag that specific generation/translation as the best one for that run. Starred
   outputs count as "wins" on the leaderboard.
+- **Per-model cost tracking.** `app/pricing.py` maps each model id to its official published
+  $/1M-token input/output rate (OpenAI, Anthropic, Bedrock Llama/Nova, Mistral, Gemini,
+  DeepSeek) and multiplies by the actual token usage from that response, so the Cost column is
+  the real cost of that specific call, not an estimate. A model id with no table entry shows `-`
+  instead of a guessed price.
+- **History filters + full-text view.** Filter past runs by task type, provider, or free-text
+  search across prompt/output/model. Long prompts and outputs are clamped with a "Show full"
+  toggle instead of being silently cut off.
+- **Download outputs.** Download any single model's output, or every successful output in a run
+  bundled into one `.txt` file, from the results table.
+- **Reasoning-model safety net.** Some models (OpenAI's `gpt-5`/`gpt-6` reasoning families) can
+  spend their entire token budget on hidden reasoning and return an empty visible answer. Both
+  the main run path (`app/main.py`) and the judge path (`app/judge.py`) detect this and record it
+  as a real error instead of silently saving a blank "success" that would otherwise pollute
+  leaderboard averages.
 
 ## Architecture
 
@@ -80,3 +95,16 @@ temporary/STS credentials) with `bedrock:ListFoundationModels` and `bedrock:Invo
 OpenRouter is OpenAI-API-compatible and fronts models from many vendors under ids like
 `openai/gpt-4o` or `anthropic/claude-sonnet-4.5`. A single OpenRouter key is often the fastest way
 to compare models across vendors without signing up for each one individually.
+
+## Data backups and the white paper report
+
+`data/` (the live SQLite DB) is gitignored since it's runtime state, not source. `backups/`
+holds point-in-time JSON exports of past runs (one file per run, named `run_<id>_<task>.json`,
+same shape as the `/api/history/{id}` response) so earlier benchmark results survive even if the
+local database is reset or recreated.
+
+`reports/OpenAI_Model_Evaluation_Report.pdf` is a write-up produced from several of those runs
+(English generation plus Hindi/Polish/Punjabi translation) comparing OpenAI model quality,
+latency, and published per-token pricing — the actual "white paper" this project is named for.
+It's a first-pass comparison from a small prompt set, not a production benchmark; see its own
+"Important interpretation notes" section for caveats before relying on its rankings.
