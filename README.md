@@ -108,3 +108,46 @@ local database is reset or recreated.
 latency, and published per-token pricing — the actual "white paper" this project is named for.
 It's a first-pass comparison from a small prompt set, not a production benchmark; see its own
 "Important interpretation notes" section for caveats before relying on its rankings.
+
+## What this project is, and what's been done
+
+This app exists to answer one question with evidence instead of guesswork: *which LLM is
+actually best for a given task, at what cost?* It runs the same prompt against many models
+side by side, scores each output with an LLM judge, and tracks real per-token cost — so the
+answer is a number, not a guess.
+
+Work done so far on top of the original app: fixed the dev proxy and credential setup, redid
+the whole frontend (theme, responsive layout, history filters, full-text view, output
+downloads), built accurate per-model cost tracking from OpenAI's published rates (the original
+table only covered 8 of 30+ current OpenAI models), and fixed a silent-failure bug where
+reasoning models (`gpt-5`/`gpt-6` families) could burn their entire token budget on hidden
+reasoning and get recorded as a blank "success" — now caught as a real error in both the run
+path and the judge path. Then ran real benchmarks: 30 OpenAI models on an English generation
+prompt (run #13), and the same generated content translated into Polish, Hindi, and Punjabi
+across 24 of those models (runs #14–16), each scored by `gpt-4.1` as judge.
+
+## Benchmark results: best and worst model
+
+From run #13 (generation, 30 models) and runs #14–16 (translation into Polish/Hindi/Punjabi,
+24 models), judged by `gpt-4.1` on a 1–10 scale.
+
+**Generation (English)**
+- **Best:** 7-way tie at 9/10 — `gpt-6-astra`, `gpt-4.1`, `o3`, `gpt-5.1`, `gpt-4o`,
+  `gpt-5.6-terra`, `gpt-5.6-sol`
+- **Worst that still produced output:** `gpt-4o-mini` at 7/10
+- **Worst overall (reliability):** `gpt-5`, `gpt-5-mini`, and `gpt-5-nano` all failed outright —
+  spent their whole token budget on hidden reasoning and returned nothing. Six more
+  (`gpt-5-pro`, `gpt-5.2-pro`, `gpt-5.4-pro`, `gpt-5.5-pro`, `gpt-5.3-codex`, `o3-pro`) aren't
+  reachable through the chat-completions endpoint at all and failed before generating anything.
+
+**Translation (Polish, Hindi, Punjabi)**
+- **Best:** `gpt-6-astra` at a perfect **10/10** average — the only model to score flawlessly
+  across all three languages
+- **Worst that still produced output:** `gpt-4.1-mini` at 7.67/10
+- **Worst overall (reliability):** `gpt-5-nano` failed all three translation attempts (0%
+  success rate) — the same hidden-reasoning token exhaustion as in generation
+
+**Overall:** `gpt-6-astra` is the standout — tied for best in generation and the clear, undisputed
+best in translation. `gpt-5-nano` is the overall worst — it never once produced a visible answer
+in any test, in either task. These results come from one prompt per task/language; see the
+report in `reports/` for caveats before treating them as a general ranking.
